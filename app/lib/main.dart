@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:localsend_app/config/background_init.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/init_error.dart';
 import 'package:localsend_app/config/theme.dart';
@@ -46,6 +47,8 @@ Future<void> main(List<String> args) async {
       ),
     ),
   );
+  // fork: the app may run without a screen; see background_init.dart.
+  await startReceivingInBackground(container);
 }
 
 class LocalSendApp extends StatelessWidget {

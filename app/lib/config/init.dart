@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
+import 'package:localsend_app/config/background_init.dart';
 import 'package:localsend_app/config/refena.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/assets.gen.dart';
@@ -237,10 +238,14 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     }
   }
 
-  try {
-    ref.redux(nearbyDevicesProvider).dispatchAsync(StartDiscoveryListener()); // ignore: unawaited_futures
-  } catch (e) {
-    _logger.warning('Starting discovery listener failed', e);
+  // fork: skipped when startReceivingInBackground already started it.
+  if (!discoveryListenerStarted) {
+    discoveryListenerStarted = true;
+    try {
+      ref.redux(nearbyDevicesProvider).dispatchAsync(StartDiscoveryListener()); // ignore: unawaited_futures
+    } catch (e) {
+      _logger.warning('Starting discovery listener failed', e);
+    }
   }
 
   // ignore: dead_code
