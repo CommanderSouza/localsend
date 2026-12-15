@@ -55,7 +55,7 @@ mise exec -- dart run slang >/dev/null; or exit 1
 mise exec -- flutter build apk --release --target-platform android-arm64 --build-name $name --build-number $code; or exit 1
 cd $root
 mkdir -p dist
-rm -f dist/*.apk
+for old in dist/*.apk; rm $old; end
 cp app/build/app/outputs/flutter-apk/app-release.apk $apk
 $HOME/.local/share/android-sdk/build-tools/37.0.0/apksigner verify $apk; or begin
     echo "The APK is not signed: is the release key in ~/.secrets?" >&2
