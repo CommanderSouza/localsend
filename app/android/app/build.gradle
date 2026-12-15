@@ -41,7 +41,8 @@ android {
     }
 
     defaultConfig {
-        applicationId "org.localsend.localsend_app"
+        // fork: its own id, so it installs beside upstream LocalSend and Obtainium tracks the fork.
+        applicationId "local.localsend.android"
         // You can update the following values to match your application needs.
         // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-build-configuration.
         minSdkVersion flutter.minSdkVersion

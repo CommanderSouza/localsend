@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fork: texts of the background receiver (ReceiverService). -->
+<resources>
+    <string name="receiver_channel_service">Background receiving</string>
+    <string name="receiver_channel_requests">Incoming transfers</string>
+    <string name="receiver_notification_title">Ready to receive</string>
+    <string name="receiver_notification_text">LocalSend is visible to your devices</string>
+    <string name="receiver_quit">Quit</string>
+</resources>
