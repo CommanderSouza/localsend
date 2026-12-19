@@ -75,6 +75,10 @@ class ServerService extends Notifier<ServerState?> {
 
   StreamSubscription<HttpServerEvent>? _subscription;
 
+  /// fork: the start that is still binding, if any. On Android both main() (background receiving) and
+  /// postInit start the server, and [state] is only set once the server runs.
+  Future<ServerState?>? _starting;
+
   ServerService();
 
   @override
@@ -113,6 +117,36 @@ class ServerService extends Notifier<ServerState?> {
   /// ([WebShareDownload], so web browsers can download the offered files)
   /// or the upload page ([WebShareUpload], so web browsers can upload files).
   Future<ServerState?> startServer({
+    required String alias,
+    required int port,
+    required bool https,
+    WebShareState? web,
+  }) async {
+    // fork: a second start while the first one still binds would fail with "Server already running" and,
+    // on its way out, tell discovery that no server runs, so announcements went unanswered.
+    // Wait for the pending start instead; if it failed, try again here.
+    while (_starting != null) {
+      try {
+        await _starting;
+      } catch (_) {
+        // Reported to the caller of that start.
+      }
+    }
+    if (state != null) {
+      _logger.info('Server already running.');
+      return null;
+    }
+
+    final starting = _startServer(alias: alias, port: port, https: https, web: web);
+    _starting = starting;
+    try {
+      return await starting;
+    } finally {
+      _starting = null;
+    }
+  }
+
+  Future<ServerState?> _startServer({
     required String alias,
     required int port,
     required bool https,
