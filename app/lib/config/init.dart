@@ -33,6 +33,7 @@ import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/autostart_helper.dart';
 import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
+import 'package:localsend_app/util/native/channel/receiver_channel.dart';
 import 'package:localsend_app/util/native/context_menu_helper.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/device_info_helper.dart';
@@ -227,6 +228,11 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
       if (context.mounted) {
         await context.pushBottomSheet(() => const LocalNetworkDialog());
       }
+    }
+
+    // fork: requests that arrive in the background show as notifications (Android 13+ needs this permission).
+    if (!await requestNotificationPermissionAndroid()) {
+      _logger.info('Notification permission denied. Requests in the background will not show.');
     }
   }
 

@@ -1,5 +1,6 @@
 package org.localsend.localsend_app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -19,6 +20,7 @@ private const val REQUEST_CODE_PICK_DIRECTORY = 1
 private const val REQUEST_CODE_PICK_DIRECTORY_PATH = 2
 private const val REQUEST_CODE_PICK_FILE = 3
 private const val REQUEST_CODE_LOCAL_NETWORK = 4
+private const val REQUEST_CODE_NOTIFICATIONS = 5
 
 
 class MainActivity : FlutterActivity() {
@@ -137,6 +139,17 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
+                // fork: the background receiver shows requests as notifications, which Android 13+ hides
+                // without this permission. Asked once the app opens, since no dialog can show in the background.
+                "requestNotificationPermission" -> {
+                    if (contextMethods.hasNotificationPermission()) {
+                        result.success(true)
+                    } else {
+                        pendingPermissionResult = result
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_CODE_NOTIFICATIONS)
+                    }
+                }
+
                 else -> if (!contextMethods.handle(call, result)) result.notImplemented()
             }
         }
@@ -144,7 +157,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_CODE_LOCAL_NETWORK) {
+        if (requestCode == REQUEST_CODE_LOCAL_NETWORK || requestCode == REQUEST_CODE_NOTIFICATIONS) {
             pendingPermissionResult?.success(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
             pendingPermissionResult = null
         }

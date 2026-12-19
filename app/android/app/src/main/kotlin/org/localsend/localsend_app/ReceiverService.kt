@@ -82,6 +82,7 @@ class ReceiverService : Service() {
 
                     // Asking needs an activity; report the current state and ask once the app opens.
                     "requestLocalNetworkPermission" -> result.success(contextMethods.hasLocalNetworkPermission())
+                    "requestNotificationPermission" -> result.success(contextMethods.hasNotificationPermission())
 
                     else -> if (!contextMethods.handle(call, result)) {
                         result.error("NO_ACTIVITY", "${call.method} needs the app to be open", null)

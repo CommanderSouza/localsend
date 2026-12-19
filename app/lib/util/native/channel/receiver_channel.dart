@@ -10,6 +10,7 @@ import 'package:logging/logging.dart';
 final _logger = Logger('ReceiverChannel');
 
 const _channel = MethodChannel('org.localsend.localsend_app/receiver');
+const _localsendChannel = MethodChannel('org.localsend.localsend_app/localsend');
 
 /// Shows a notification for a request that waits for a decision while the app is not in the foreground.
 /// Tapping it opens the app on the request.
@@ -66,4 +67,15 @@ void reportReceivePhaseAndroid(SessionStatus? status) {
       return null;
     }),
   );
+}
+
+/// Asks for the notification permission (Android 13+), which the request notifications of the background
+/// receiver need. Returns true when granted or not needed. Must not overlap with another permission request.
+Future<bool> requestNotificationPermissionAndroid() async {
+  try {
+    return await _localsendChannel.invokeMethod<bool>('requestNotificationPermission') ?? false;
+  } catch (e) {
+    _logger.warning('Could not request the notification permission', e);
+    return false;
+  }
 }
