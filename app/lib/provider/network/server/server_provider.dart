@@ -10,6 +10,7 @@ import 'package:localsend_app/provider/network/server/controller/send_controller
 import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
+import 'package:localsend_app/util/native/channel/receiver_channel.dart';
 import 'package:localsend_app/util/native/web_pages_loader.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/isolate.dart';
@@ -33,6 +34,9 @@ final serverProvider = NotifierProvider<ServerService, ServerState?>(
     return ServerService();
   },
   onChanged: (_, next, ref) {
+    // fork: the receiver service drops the request notification and holds a wake lock by this.
+    reportReceivePhaseAndroid(next?.session?.status);
+
     final settings = ref.read(settingsProvider);
     final syncState = ref.read(parentIsolateProvider).syncState;
     final syncStatePrev = (syncState.alias, syncState.port, syncState.protocol, syncState.serverRunning, syncState.download);

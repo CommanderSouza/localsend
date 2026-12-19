@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.util.Log
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
@@ -25,6 +26,12 @@ private const val NOTIFICATION_CHANNEL_REQUESTS = "localsend_requests"
 private const val NOTIFICATION_ID_SERVICE = 53317
 private const val NOTIFICATION_ID_REQUEST = 53318
 private const val ACTION_QUIT = "org.localsend.localsend_app.action.QUIT"
+private const val PHASE_IDLE = "idle"
+private const val PHASE_WAITING = "waiting"
+private const val PHASE_RECEIVING = "receiving"
+
+/// Upper bound for the wake lock, in case the end of a session is never reported.
+private const val WAKE_LOCK_TIMEOUT_MS = 4 * 60 * 60 * 1000L
 
 /// fork: keeps LocalSend receiving while no activity is open.
 ///
@@ -88,6 +95,11 @@ class ReceiverService : Service() {
                         result.success(null)
                     }
 
+                    "sessionPhase" -> {
+                        onSessionPhase(context, call.argument<String>("phase") ?: PHASE_IDLE)
+                        result.success(null)
+                    }
+
                     else -> result.notImplemented()
                 }
             }
@@ -113,6 +125,43 @@ class ReceiverService : Service() {
 
         fun cancelIncomingRequest(context: Context) {
             context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID_REQUEST)
+        }
+
+        private var wakeLock: PowerManager.WakeLock? = null
+
+        /// What the receive session does, reported by the Dart side whenever it changes.
+        /// A request that is no longer waiting (accepted, declined, or cancelled by the sender) drops its
+        /// notification. While files arrive, a wake lock keeps the CPU awake, so a transfer with the screen
+        /// off does not stall between packets; it is released when the session ends.
+        private fun onSessionPhase(context: Context, phase: String) {
+            if (phase != PHASE_WAITING) {
+                cancelIncomingRequest(context)
+            }
+            if (phase == PHASE_RECEIVING) {
+                acquireWakeLock(context)
+            } else {
+                releaseWakeLock()
+            }
+        }
+
+        // The partial wake lock upstream gets from flutter_foreground_task while a transfer runs, held here too
+        // because this service already runs when a transfer starts in the background. No Wi-Fi lock: since
+        // Android 14 WIFI_MODE_FULL_HIGH_PERF becomes WIFI_MODE_FULL_LOW_LATENCY, which only works while the
+        // screen is on and the app is in the foreground.
+        private fun acquireWakeLock(context: Context) {
+            if (wakeLock?.isHeld != true) {
+                wakeLock = context.getSystemService(PowerManager::class.java)
+                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LocalSend:Receiver")
+                    .apply {
+                        setReferenceCounted(false)
+                        acquire(WAKE_LOCK_TIMEOUT_MS)
+                    }
+            }
+        }
+
+        fun releaseWakeLock() {
+            wakeLock?.let { if (it.isHeld) it.release() }
+            wakeLock = null
         }
 
         private fun openAppIntent(context: Context): PendingIntent {
@@ -169,9 +218,15 @@ class ReceiverService : Service() {
         return START_STICKY
     }
 
+    override fun onDestroy() {
+        releaseWakeLock()
+        super.onDestroy()
+    }
+
     private fun quit() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+        releaseWakeLock()
         if (!activityAttached) {
             // Nothing shows the app: end the process, which closes the server and its sockets.
             FlutterEngineCache.getInstance().get(ENGINE_ID)?.destroy()
