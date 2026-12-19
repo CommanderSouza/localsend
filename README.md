@@ -19,6 +19,7 @@
 
 LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.
 
+- [This fork](#this-fork)
 - [About](#about)
 - [Sponsors](#sponsors)
 - [Screenshots](#screenshots)
@@ -37,6 +38,30 @@ LocalSend is a free, open-source app that allows you to securely share files and
   - [macOS](#macos)
   - [Windows](#windows)
   - [Linux](#linux)
+
+## This fork
+
+This is a fork of LocalSend for Android that keeps receiving in the background. Everything else is upstream
+LocalSend; the fork follows its releases.
+
+- **Background receiving:** a foreground service keeps the receive server running after you leave or swipe
+  away the app, and starts it again after a reboot or an update. Its notification has a **Quit** action that
+  stops receiving and closes the app; opening the app starts receiving again.
+- **Requests in the background:** a request that waits for your decision shows a notification that opens it.
+  The app asks for the notification permission when it opens (Android 13+).
+- **Own app id:** `local.localsend.android`, so it installs beside upstream LocalSend.
+- **Release:** FOSS build (no in-app purchases, no Google services), signed arm64 APK, version
+  `<upstream>-r<revision>` (for example `1.19.2-r1`). Built and published by `tools/release.fish`.
+
+Install or update it with [Obtainium](https://obtainium.imranr.dev/) from the releases on
+[Disroot](https://git.disroot.org/souzaricardo/localsend/releases) or
+[Codeberg](https://codeberg.org/souzaricardo/localsend/releases).
+
+### Credits
+
+- [LocalSend](https://github.com/localsend/localsend) by Tien Nam Do and its contributors, under the Apache
+  License 2.0 (see `LICENSE`). Report bugs of the fork's own changes here, not upstream.
+- Notification icon: Material Symbols Rounded "download" by Google, Apache License 2.0.
 
 ## About
 
