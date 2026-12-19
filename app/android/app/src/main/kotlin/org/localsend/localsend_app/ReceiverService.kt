@@ -1,5 +1,6 @@
 package org.localsend.localsend_app
 
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -224,16 +225,16 @@ class ReceiverService : Service() {
         super.onDestroy()
     }
 
+    /// Ends receiving: closes the app's window too, if one is open, so the engine and its server do not keep
+    /// running unseen, then ends the process, which closes the server and its sockets.
+    /// Opening the app again starts receiving again.
     private fun quit() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         releaseWakeLock()
-        if (!activityAttached) {
-            // Nothing shows the app: end the process, which closes the server and its sockets.
-            FlutterEngineCache.getInstance().get(ENGINE_ID)?.destroy()
-            FlutterEngineCache.getInstance().remove(ENGINE_ID)
-            android.os.Process.killProcess(android.os.Process.myPid())
-        }
+        cancelIncomingRequest(this)
+        getSystemService(ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() }
+        android.os.Process.killProcess(android.os.Process.myPid())
     }
 }
 
