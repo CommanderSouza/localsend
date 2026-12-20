@@ -25,6 +25,9 @@
     <!-- fork: receive in the background (ReceiverService), started again after a reboot. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- fork: stay visible with the screen off (multicast lock), and ask to be exempt from battery optimisation. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Android TV -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -52,6 +55,8 @@
                  the Android process has started. This theme is visible to the user
                  while the Flutter UI initializes. After that, this theme continues
                  to determine the Window background behind the Flutter UI. -->
+            <!-- fork: launcher shortcut "Send clipboard". -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <meta-data
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
@@ -108,6 +113,22 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Waits for incoming LAN file transfers from the user's own devices" />
         </service>
+
+        <!-- fork: Quick Settings tile that switches background receiving on and off. -->
+        <service
+            android:name=".ReceiverTileService"
+            android:icon="@drawable/ic_stat_receiver"
+            android:label="@string/receiver_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".RequestActionReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".ReceiverStartReceiver"

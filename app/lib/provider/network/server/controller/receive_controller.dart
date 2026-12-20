@@ -52,6 +52,23 @@ class ReceiveController {
 
   ReceiveController(this.server);
 
+  /// fork: the page model of the request that waits for a decision.
+  ViewProvider<ReceivePageVm>? _request;
+
+  /// fork: the decision a notification button made, same as the buttons of the request page.
+  void decideRequest(bool accept) {
+    final request = _request;
+    if (request == null || server.getStateOrNull()?.session?.status != SessionStatus.waiting) {
+      return;
+    }
+    final vm = server.ref.read(request);
+    if (accept) {
+      vm.onAccept();
+    } else {
+      vm.onDecline();
+    }
+  }
+
   /// A device registered itself on this server.
   Future<void> onRegister(HttpServerRegisterEvent event) async {
     if (event.info.fingerprint == server.ref.read(securityProvider).certificateHash) {
@@ -231,6 +248,7 @@ class ReceiveController {
       );
     });
 
+    _request = receiveProvider;
     server.ref.notifier(selectedReceivingFilesProvider).setFiles(files.values.toList());
 
     // fork: the app may be in the background, kept alive by the receiver service.
@@ -238,6 +256,7 @@ class ReceiveController {
       notifyIncomingRequestAndroid(
         title: server.getState().session?.senderAlias ?? event.info.alias,
         text: message ?? t.receivePage.subTitle(n: files.length),
+        message: message,
       ),
     );
 

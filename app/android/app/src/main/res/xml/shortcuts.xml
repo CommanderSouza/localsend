@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fork: long-press the launcher icon to send the clipboard text to a device. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="send_clipboard"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_clipboard"
+        android:shortcutShortLabel="@string/shortcut_send_clipboard">
+        <intent
+            android:action="org.localsend.localsend_app.action.SEND_CLIPBOARD"
+            android:targetPackage="local.localsend.android"
+            android:targetClass="org.localsend.localsend_app.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -6,4 +6,10 @@
     <string name="receiver_notification_title">Ready to receive</string>
     <string name="receiver_notification_text">LocalSend is visible to your devices</string>
     <string name="receiver_quit">Quit</string>
+    <string name="receiver_channel_received">Received files</string>
+    <string name="receiver_tile_label">Background receiving</string>
+    <string name="request_accept">Accept</string>
+    <string name="request_decline">Decline</string>
+    <string name="request_copy">Copy</string>
+    <string name="shortcut_send_clipboard">Send clipboard</string>
 </resources>

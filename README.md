@@ -49,6 +49,18 @@ LocalSend; the fork follows its releases.
   stops receiving and closes the app; opening the app starts receiving again.
 - **Requests in the background:** a request that waits for your decision shows a notification that opens it.
   The app asks for the notification permission when it opens (Android 13+).
+- **Settings** (Settings tab, "Background receiving"; Material 3, dynamic colour):
+  - Receive in the background and start at boot (both on by default), also as a **Quick Settings tile**.
+  - Stay visible with the screen off (off by default): holds a wake lock and a Wi-Fi multicast lock while
+    receiving in the background. It costs battery.
+  - A battery optimisation status with a button that opens the system dialog.
+  - A notification when files are received (on by default); tap it to open the received list.
+  - Accept and Decline buttons on the request notification (off by default). A text message always gets a Copy
+    button there.
+  - Favorites first in the send tab (off by default).
+- **Clipboard:** long-press the launcher icon and choose **Send clipboard** to pick a device for the clipboard text
+  (the clipboard is read only while the app is in the foreground). Received messages have a copy button in the
+  received list. The shortcut works in the release app only (its id is fixed in `res/xml/shortcuts.xml`).
 - **Own app id:** `local.localsend.android`, so it installs beside upstream LocalSend.
 - **Release:** FOSS build (no in-app purchases, no Google services), signed arm64 APK, version
   `<upstream>-r<revision>` (for example `1.19.2-r1`). Built and published by `tools/release.fish`.
@@ -61,7 +73,8 @@ Install or update it with [Obtainium](https://obtainium.imranr.dev/) from the re
 
 - [LocalSend](https://github.com/localsend/localsend) by Tien Nam Do and its contributors, under the Apache
   License 2.0 (see `LICENSE`). Report bugs of the fork's own changes here, not upstream.
-- Notification icon: Material Symbols Rounded "download" by Google, Apache License 2.0.
+- Notification icon: Material Symbols Rounded "download" by Google, Apache License 2.0. Clipboard shortcut icon:
+  Material Icons "content_paste" by Google, Apache License 2.0.
 
 ## About
 

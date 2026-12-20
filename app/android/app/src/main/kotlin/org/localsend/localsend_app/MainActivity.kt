@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -36,7 +37,14 @@ class MainActivity : FlutterActivity() {
 
     private val contextMethods by lazy { ContextMethods(applicationContext) }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Before the engine starts, so Dart finds the action when it asks at start-up.
+        ReceiverService.setLaunchAction(intent)
+        super.onCreate(savedInstanceState)
+    }
+
     override fun onNewIntent(intent: Intent) {
+        ReceiverService.setLaunchAction(intent)
         if (!ReceiverService.shareIntentReady && (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE)) {
             pendingShareIntents.add(intent)
             return
@@ -78,7 +86,12 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         super.cleanUpFlutterEngine(flutterEngine)
         ReceiverService.activityAttached = false
-        ReceiverService.installHeadlessChannels(applicationContext, flutterEngine)
+        if (ForkSettings.get(applicationContext, ForkSettings.BACKGROUND)) {
+            ReceiverService.installHeadlessChannels(applicationContext, flutterEngine)
+        } else {
+            // Receiving in the background is off: closing the window ends the app as upstream does.
+            ReceiverService.destroyEngine()
+        }
     }
 
     override fun onResume() {

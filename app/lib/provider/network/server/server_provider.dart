@@ -33,9 +33,13 @@ final serverProvider = NotifierProvider<ServerService, ServerState?>(
   (ref) {
     return ServerService();
   },
-  onChanged: (_, next, ref) {
+  onChanged: (prev, next, ref) {
     // fork: the receiver service drops the request notification and holds a wake lock by this.
     reportReceivePhaseAndroid(next?.session?.status);
+    final received = completedFileCount(prev?.session, next?.session);
+    if (received != null) {
+      unawaited(notifyReceivedAndroid(sender: next!.session!.senderAlias, count: received));
+    }
 
     final settings = ref.read(settingsProvider);
     final syncState = ref.read(parentIsolateProvider).syncState;
@@ -294,6 +298,11 @@ class ServerService extends Notifier<ServerState?> {
 
   void declineFileRequest() {
     _receiveController.declineFileRequest();
+  }
+
+  /// fork: accepts or declines the request that waits, as the buttons of its notification do.
+  void decideRequest(bool accept) {
+    _receiveController.decideRequest(accept);
   }
 
   /// Updates the destination directory for the current session.
