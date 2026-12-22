@@ -68,10 +68,11 @@ git push -q origin main $tag; or exit 1
 # Codeberg only ever gets what Disroot has (see the Codeberg mirror rules).
 set cache $HOME/.local/state/codeberg-mirrors/localsend.git
 if not test -d $cache
-    git clone -q --mirror https://git.disroot.org/souzaricardo/localsend.git $cache
+    git clone -q --mirror ssh://git@git.disroot.org/souzaricardo/localsend.git $cache
     git -C $cache config core.sshCommand "ssh -o UserKnownHostsFile=$HOME/.local/state/codeberg-mirrors/known_hosts -o StrictHostKeyChecking=yes"
 end
-git -C $cache fetch -q --prune origin
+# Disroot asks for a login over HTTPS, so this reads it as every push does.
+git -C $cache -c core.sshCommand=ssh fetch -q --prune origin; or exit 1
 git -C $cache push -q git@codeberg.org:souzaricardo/localsend.git main $tag; or exit 1
 
 set notes "LocalSend for Android, fork $name: keeps receiving in the background. Install or update with Obtainium, or download the APK below."
