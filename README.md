@@ -67,7 +67,7 @@ LocalSend; the fork follows its releases.
 
 Install or update it with [Obtainium](https://obtainium.imranr.dev/) from the releases on
 [Disroot](https://git.disroot.org/souzaricardo/localsend/releases) or
-[Codeberg](https://codeberg.org/souzaricardo/localsend/releases).
+[GitHub](https://github.com/CommanderSouza/localsend/releases).
 
 ### Credits
 

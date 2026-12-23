@@ -1,6 +1,6 @@
 #!/usr/bin/env fish
 # fork: publishes the fork's Android app: a FOSS, signed arm64 APK, a git tag, and a release with
-# the APK on Disroot and Codeberg (for Obtainium).
+# the APK on Disroot and GitHub (for Obtainium). Codeberg gets the code.
 #
 #   fish tools/release.fish [REVISION]
 #
@@ -10,7 +10,7 @@
 #
 # Needs ~/.secrets/localsend-android.jks and .pass (the release key: never lose it, or installed
 # copies can no longer update), and a token per host in ~/.secrets/disroot.token and
-# codeberg.token. Tokens and the key password are only read inside commands, never printed.
+# github.token. Tokens and the key password are only read inside commands, never printed.
 
 set root (path resolve (status dirname)/..)
 cd $root; or exit 1
@@ -65,34 +65,39 @@ end
 test $tagged = true; or git tag -a $tag -m "LocalSend for Android (fork) $name"
 git push -q origin main $tag; or exit 1
 
-# Codeberg only ever gets what Disroot has (see the Codeberg mirror rules).
+# The mirrors only ever get what Disroot has. GitHub carries the APK for Obtainium, as Disroot asks for a
+# login; Codeberg gets the code alone.
 set cache $HOME/.local/state/codeberg-mirrors/localsend.git
 if not test -d $cache
     git clone -q --mirror ssh://git@git.disroot.org/souzaricardo/localsend.git $cache
+    # Codeberg's host keys are kept apart from ~/.ssh, as for every mirror cache.
     git -C $cache config core.sshCommand "ssh -o UserKnownHostsFile=$HOME/.local/state/codeberg-mirrors/known_hosts -o StrictHostKeyChecking=yes"
 end
 # Disroot asks for a login over HTTPS, so this reads it as every push does.
 git -C $cache -c core.sshCommand=ssh fetch -q --prune origin; or exit 1
-git -C $cache push -q git@codeberg.org:souzaricardo/localsend.git main $tag; or exit 1
+# Git reads the token itself, so it is in no command line.
+set login '!f() { echo username=CommanderSouza; echo "password=$(cat ~/.secrets/github.token)"; }; f'
+git -C $cache -c credential.helper= -c credential.helper=$login push -q https://github.com/CommanderSouza/localsend.git main $tag; or exit 1
+git -C $cache push -q git@codeberg.org:souzaricardo/localsend.git main $tag
+or echo "Codeberg did not take the code: go on without it." >&2
 
 set notes "LocalSend for Android, fork $name: keeps receiving in the background. Install or update with Obtainium, or download the APK below."
-for host in git.disroot.org:disroot codeberg.org:codeberg
-    set server (string split : $host)[1]
-    set token_file $HOME/.secrets/(string split : $host)[2].token
-    if not test -s $token_file
-        echo "Skipping $server: $token_file is empty."
-        continue
-    end
-    set api https://$server/api/v1/repos/souzaricardo/localsend
-    set id (curl -sf -X POST $api/releases -H "Authorization: token $(cat $token_file)" \
-        -H 'Content-Type: application/json' \
-        -d (printf '{"tag_name":"%s","name":"%s","body":"%s"}' $tag $name $notes) | string match -rg '"id":(\d+)' | head -n 1)
-    if test -z "$id"
-        echo "Could not create the release on $server." >&2
-        continue
-    end
-    curl -sf -X POST "$api/releases/$id/assets?name="(path basename $apk) -H "Authorization: token $(cat $token_file)" \
-        -F attachment=@$apk >/dev/null
-    and echo "Released $tag on https://$server/souzaricardo/localsend/releases"
-    or echo "Uploading the APK to $server failed." >&2
-end
+set data (printf '{"tag_name":"%s","name":"%s","body":"%s"}' $tag $name $notes)
+
+set api https://git.disroot.org/api/v1/repos/souzaricardo/localsend
+set id (curl -sf -X POST $api/releases -H "Authorization: token $(cat $HOME/.secrets/disroot.token)" \
+    -H 'Content-Type: application/json' -d $data | string match -rg '"id":\s*(\d+)' | head -n 1)
+test -n "$id"
+and curl -sf -X POST "$api/releases/$id/assets?name="(path basename $apk) -H "Authorization: token $(cat $HOME/.secrets/disroot.token)" \
+    -F attachment=@$apk >/dev/null
+and echo "Released $tag on https://git.disroot.org/souzaricardo/localsend/releases"
+or echo "The release on Disroot failed." >&2
+
+set id (curl -sf -X POST https://api.github.com/repos/CommanderSouza/localsend/releases \
+    -H "Authorization: Bearer $(cat $HOME/.secrets/github.token)" -d $data | string match -rg '"id":\s*(\d+)' | head -n 1)
+test -n "$id"
+and curl -sf -X POST "https://uploads.github.com/repos/CommanderSouza/localsend/releases/$id/assets?name="(path basename $apk) \
+    -H "Authorization: Bearer $(cat $HOME/.secrets/github.token)" \
+    -H 'Content-Type: application/vnd.android.package-archive' --data-binary @$apk >/dev/null
+and echo "Released $tag on https://github.com/CommanderSouza/localsend/releases"
+or echo "The release on GitHub failed." >&2
