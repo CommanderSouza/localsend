@@ -65,9 +65,8 @@ LocalSend; the fork follows its releases.
 - **Release:** FOSS build (no in-app purchases, no Google services), signed arm64 APK, version
   `<upstream>-r<revision>` (for example `1.19.2-r1`). Built and published by `tools/release.fish`.
 
-Install or update it with [Obtainium](https://obtainium.imranr.dev/) from the releases on
-[Disroot](https://git.disroot.org/souzaricardo/localsend/releases) or
-[GitHub](https://github.com/CommanderSouza/localsend/releases).
+Install or update it with [Obtainium](https://obtainium.imranr.dev/) from the
+[GitHub releases](https://github.com/CommanderSouza/localsend/releases).
 
 ### Credits
 
